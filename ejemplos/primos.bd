@@ -1,0 +1,30 @@
+program primos;
+var n, i : int;
+
+int residuo(a : int, b : int) [
+    { return a - a / b * b; }
+];
+
+int esPrimo(k : int) [
+    var d : int;
+    {
+        if (k < 2) return 0;;
+        d = 2;
+        while (d * d <= k) do [
+            if (residuo(k, d) == 0) return 0;;
+            d = d + 1;
+        ];
+        return 1;
+    }
+];
+
+main {
+    print("Primos hasta");
+    read(n);
+    i = 2;
+    while (i <= n) do [
+        if (esPrimo(i) == 1) print(i);;
+        i = i + 1;
+    ];
+}
+end

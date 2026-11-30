@@ -12,6 +12,8 @@
 #   tests/ejecucion/  -> salida de --ejecutar igual a *.esperado
 #                        (si existe *.entrada, es lo que lee el programa con read)
 #   tests/objeto/     -> el archivo .obj que genera --compilar igual a *.esperado
+#   ejemplos/         -> programas completos (primos, mcd, potencia...): su salida
+#                        con *.entrada debe ser igual a *.esperado
 #   Uso del programa  -> argumentos invalidos dan codigo 2
 #
 # Cada caso es un archivo .bd (un programa BabyDuck). Los .esperado
@@ -111,6 +113,18 @@ for f in ejecucion/*.bd; do
     input=/dev/null                                   # sin entrada, read falla
     [ -f "ejecucion/$name.entrada" ] && input="ejecucion/$name.entrada"
     if diff <($BIN --ejecutar "$f" < "$input" 2>&1) "ejecucion/$name.esperado" > /dev/null; then
+        ok "$name"
+    else
+        bad "$name" "salida distinta a lo esperado"
+    fi
+done
+
+# Ejemplos: programas completos de la carpeta ejemplos/. Cada uno tiene
+# su entrada (lo que lee con read) y su salida esperada.
+echo "== Ejemplos =="
+for f in ../ejemplos/*.bd; do
+    name=$(basename "$f" .bd)
+    if diff <($BIN --ejecutar "$f" < "../ejemplos/$name.entrada" 2>&1) "../ejemplos/$name.esperado" > /dev/null; then
         ok "$name"
     else
         bad "$name" "salida distinta a lo esperado"

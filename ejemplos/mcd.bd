@@ -1,0 +1,33 @@
+program mcd;
+var a, b : int;
+
+int residuo(x : int, y : int) [
+    { return x - x / y * y; }
+];
+
+int mcdCiclico(x : int, y : int) [
+    var r : int;
+    {
+        while (y != 0) do [
+            r = residuo(x, y);
+            x = y;
+            y = r;
+        ];
+        return x;
+    }
+];
+
+int mcdRecursivo(x : int, y : int) [
+    {
+        if (y == 0) return x;;
+        return mcdRecursivo(y, residuo(x, y));
+    }
+];
+
+main {
+    read(a);
+    read(b);
+    print("MCD con ciclo", mcdCiclico(a, b));
+    print("MCD con recursion", mcdRecursivo(a, b));
+}
+end

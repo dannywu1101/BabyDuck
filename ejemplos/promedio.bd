@@ -1,0 +1,22 @@
+program promedio;
+var n, i : int;
+    dato, suma, mayor : float;
+main {
+    print("Cuantos numeros");
+    read(n);
+    if (n <= 0) print("Debe ser al menos 1");
+    else [
+        i = 0;
+        while (i < n) do [
+            read(dato);
+            suma = suma + dato;
+            if (i == 0) mayor = dato;;
+            if (dato > mayor) mayor = dato;;
+            i = i + 1;
+        ];
+        print("Suma", suma);
+        print("Promedio", suma / n);
+        print("Mayor", mayor);
+    ];
+}
+end

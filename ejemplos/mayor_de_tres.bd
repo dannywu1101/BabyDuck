@@ -1,0 +1,27 @@
+program mayor;
+var a, b, c, m : int;
+
+int mayorDeDos(x : int, y : int) [
+    {
+        if (x >= y) return x;;
+        return y;
+    }
+];
+
+main {
+    read(a);
+    read(b);
+    read(c);
+    m = mayorDeDos(mayorDeDos(a, b), c);
+    print("El mayor es", m);
+    if (a == b) [
+        if (b == c) print("Los tres son iguales");
+        else print("Los dos primeros son iguales");;
+    ];
+    if (a != b) [
+        if (a != c) [
+            if (b != c) print("Los tres son distintos");;
+        ];
+    ];
+}
+end

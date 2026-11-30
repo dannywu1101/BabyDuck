@@ -1,0 +1,27 @@
+program temperaturas;
+var inicio, fin, paso : int;
+    c : float;
+
+float aFahrenheit(grados : float) [
+    { return grados * 9 / 5 + 32; }
+];
+
+void encabezado() [
+    { print("Celsius y luego Fahrenheit"); }
+];
+
+main {
+    read(inicio);
+    read(fin);
+    read(paso);
+    if (paso <= 0) print("El paso debe ser mayor que 0");
+    else [
+        encabezado();
+        c = inicio;
+        while (c <= fin) do [
+            print(c, aFahrenheit(c));
+            c = c + paso;
+        ];
+    ];
+}
+end

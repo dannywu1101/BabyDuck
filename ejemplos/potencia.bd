@@ -1,0 +1,33 @@
+program potencia;
+var base : float; exponente : int;
+
+float potCiclica(b : float, e : int) [
+    var r : float; i : int;
+    {
+        r = 1.0;
+        i = 0;
+        while (i < e) do [
+            r = r * b;
+            i = i + 1;
+        ];
+        return r;
+    }
+];
+
+float potRecursiva(b : float, e : int) [
+    {
+        if (e == 0) return 1.0;;
+        return b * potRecursiva(b, e - 1);
+    }
+];
+
+main {
+    read(base);
+    read(exponente);
+    if (exponente < 0) print("El exponente debe ser positivo");
+    else [
+        print("Potencia con ciclo", potCiclica(base, exponente));
+        print("Potencia con recursion", potRecursiva(base, exponente));
+    ];
+}
+end

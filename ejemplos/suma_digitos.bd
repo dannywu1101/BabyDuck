@@ -1,0 +1,42 @@
+program digitos;
+var n : int;
+
+int sumaCiclica(k : int) [
+    var total : int;
+    {
+        total = 0;
+        while (k > 0) do [
+            total = total + (k - k / 10 * 10);
+            k = k / 10;
+        ];
+        return total;
+    }
+];
+
+int sumaRecursiva(k : int) [
+    {
+        if (k < 10) return k;;
+        return (k - k / 10 * 10) + sumaRecursiva(k / 10);
+    }
+];
+
+int invertir(k : int) [
+    var resultado : int;
+    {
+        resultado = 0;
+        while (k > 0) do [
+            resultado = resultado * 10 + (k - k / 10 * 10);
+            k = k / 10;
+        ];
+        return resultado;
+    }
+];
+
+main {
+    read(n);
+    print("Suma de digitos con ciclo", sumaCiclica(n));
+    print("Suma de digitos con recursion", sumaRecursiva(n));
+    print("Numero invertido", invertir(n));
+    if (invertir(n) == n) print("Es capicua"); else print("No es capicua");;
+}
+end

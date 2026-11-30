@@ -45,6 +45,7 @@ compilador/
 │   ├── ejecucion/    # salida de --ejecutar (.bd + .esperado, y .entrada si usa read)
 │   ├── objeto/       # contenido del .obj que genera --compilar (.bd + .esperado)
 │   └── run_tests.sh  # corre todo el test-plan
+├── ejemplos/         # programas completos para probar (.bd + .entrada + .esperado)
 ├── Makefile
 └── .gitignore
 ```
@@ -61,7 +62,7 @@ make                         # genera parser/scanner y compila ./babyduck
 ./babyduck --ejecutar a.obj  # ejecuta un archivo objeto en la máquina virtual
 ./babyduck --ejecutar a.bd   # compila y ejecuta en un solo paso
 ./babyduck --cubo            # muestra el cubo semántico
-make test                    # corre los 304 test-cases
+make test                    # corre los 315 test-cases
 make clean                   # borra lo generado
 ```
 
@@ -93,7 +94,30 @@ Códigos de salida:
 - **Constantes:** dirección, tipo y valor.
 - **Cuádruplos:** operador, izquierdo, derecho y resultado.
 
-Ejemplos listos para probar: `tests/ejecucion/x25_factorial_ciclico_y_recursivo.bd` y `x26_fibonacci_ciclico_y_recursivo.bd`.
+## Ejemplos
+
+Programas completos en `ejemplos/`. Cada uno tiene su `.bd`, una entrada de muestra (`.entrada`) y su salida esperada (`.esperado`).
+
+```bash
+./babyduck --ejecutar ejemplos/primos.bd                            # tú escribes los números
+./babyduck --ejecutar ejemplos/primos.bd < ejemplos/primos.entrada  # usa la entrada de muestra
+```
+
+| Programa | Qué hace | Entrada | Qué muestra del lenguaje |
+|---|---|---|---|
+| `factorial.bd` | Factorial con ciclo y con recursión | un entero | Recursión simple, `if` con `else` |
+| `fibonacci.bd` | Serie de Fibonacci con ciclo y con recursión | cuántos términos | Recursión con dos llamadas |
+| `primos.bd` | Números primos hasta `n` | un entero | Función que llama a otra, `return` dentro de un `while` |
+| `mcd.bd` | Máximo común divisor con ciclo y con recursión | dos enteros | Parámetros que cambian, `!=` y `==` |
+| `potencia.bd` | Potencia con ciclo y con recursión | base `float` y exponente | Funciones `float`, mezcla de `int` y `float` |
+| `promedio.bd` | Suma, promedio y mayor de `n` números | `n` y luego `n` números | Varios `read`, acumuladores `float` |
+| `tabla_multiplicar.bd` | Tabla de multiplicar | un entero | `while` con `<=` |
+| `collatz.bd` | Secuencia de Collatz | un entero | `if` con `else` dentro de un `while` |
+| `suma_digitos.bd` | Suma de dígitos, número invertido y capicúa | un entero | División entera, varias funciones |
+| `temperaturas.bd` | Tabla de Celsius a Fahrenheit | inicio, fin y paso | Función `void`, ciclo con `float` |
+| `mayor_de_tres.bd` | El mayor de tres y si hay iguales | tres enteros | Llamada dentro de otra llamada, `if` anidados |
+
+BabyDuck no tiene operador de residuo. Se calcula como `a - a / b * b`, aprovechando que `int / int` da un entero.
 
 ## Memoria de ejecución
 
