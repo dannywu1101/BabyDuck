@@ -1,0 +1,17 @@
+BabyDuck objeto
+funciones 1
+p 2 0 1 1 1
+constantes 4
+8000 float 1.5
+7000 int 2
+7001 int 3
+9000 letrero "mayor  que  3"
+cuadruplos 8
+goto _ _ 2
++ 8000 7000 6000
+= 6000 _ 2000
+> 2000 7001 5000
+gotof 5000 _ 8
+print _ _ 9000
+print _ _ 2000
+end _ _ _

@@ -1,0 +1,7 @@
+program p;
+var x : float;
+main {
+    x = 1.5 + 2;
+    if (x > 3) print("mayor  que  3", x);;
+}
+end

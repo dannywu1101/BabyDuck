@@ -2,6 +2,6 @@ program p;
 var a, b : int;
 int f(n : int) [ { return n; } ];
 main {
-    if (a == b) print(a); ;
+    if (a =< b) print(a); ;
 }
 end

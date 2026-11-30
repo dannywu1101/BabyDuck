@@ -1,0 +1,33 @@
+program factorial;
+var n : int;
+
+int facRecursivo(k : int) [
+    {
+        if (k < 2) return 1;;
+        return k * facRecursivo(k - 1);
+    }
+];
+
+int facCiclico(k : int) [
+    var total, contador : int;
+    {
+        total = 1;
+        contador = 2;
+        while (contador <= k) do [
+            total = total * contador;
+            contador = contador + 1;
+        ];
+        return total;
+    }
+];
+
+main {
+    print("Escribe un numero");
+    read(n);
+    if (n < 0) print("El numero debe ser positivo");
+    else [
+        print("Factorial con ciclo", facCiclico(n));
+        print("Factorial con recursion", facRecursivo(n));
+    ];
+}
+end

@@ -15,18 +15,28 @@
  *                     (una accion en medio de la regla tambien cuenta)
  *   $$                valor que regresa la regla
  *   @1.first_line     linea donde esta el simbolo 1
+ *
+ * Archivos relacionados:
+ *   - lexer.l: el scanner que entrega los tokens (yylex)
+ *   - semantica.cpp: metodos de los PN1 a PN10, PN24, PN25 y PN31
+ *   - cuadruplos.cpp: metodos de los PN11 a PN37
+ *   - main.cpp: llama a yyparse() para analizar el programa
+ *   - Bison convierte este archivo en build/parser.tab.cpp (ver Makefile)
  * ============================================================ */
 
 %{
 #include <cstdio>
-#include "semantica.hpp"
-#include "cuadruplos.hpp"
-#include "memoria.hpp"
+#include "semantica.hpp"    /* clase Semantica */
+#include "cuadruplos.hpp"   /* clase GeneradorCuadruplos */
+#include "memoria.hpp"      /* clase Memoria */
 
 int yylex();                      /* el scanner (lo genera Flex) */
 void yyerror(const char* msg);    /* reporta un error de sintaxis */
 
 extern int yylineno;              /* linea actual (la lleva Flex) */
+
+/* Las 3 variables que siguen son las instancias unicas del compilador.
+   Los demas archivos las usan con "extern" (ver el final de cada .hpp). */
 
 /* Analizador semantico: guarda el Directorio de Funciones y las Tablas de Variables */
 Semantica semantica;
@@ -44,13 +54,14 @@ Memoria memoria;
 /* @N.first_line da la linea de cada simbolo (la pone el scanner) */
 %locations
 
-/* Valores que pueden cargar los simbolos */
+/* Valores que pueden cargar los simbolos.
+   El scanner llena yylval.nombre (lexer.l) y aqui se lee como $1, $2, ... */
 %union {
     const char* nombre;   /* texto de un ID o de una constante */
     Tipo tipo;            /* tipo de "type" y "func_type" */
 }
 
-/* ---------- Tokens (35) ---------- */
+/* ---------- Tokens (38) ---------- */
 /* El texto entre comillas es el nombre que se muestra en los mensajes de error */
 
 /* Palabras reservadas (14) */
@@ -60,10 +71,11 @@ Memoria memoria;
 %token WHILE   "while"    DO    "do"     IF     "if"
 %token ELSE    "else"     RETURN "return"
 
-/* Operadores (8) */
+/* Operadores (11) */
 %token ASSIGN "="
 %token PLUS "+"  MINUS "-"  MULT "*"  DIV "/"
 %token GT ">"    LT "<"     NE "!="
+%token EQ "=="   LE "<="    GE ">="
 
 /* Delimitadores (9) */
 %token SEMICOLON ";"  COMMA ","  COLON ":"
@@ -77,7 +89,8 @@ Memoria memoria;
 %token <nombre> CTE_FLOAT  "constante flotante"
 %token <nombre> CTE_STRING "constante string"
 
-/* Reglas que regresan un valor */
+/* Reglas que regresan un valor (lo que asignan a $$):
+   type y func_type regresan un Tipo; f_call_expr regresa el nombre de la funcion */
 %type <tipo> type func_type
 %type <nombre> f_call_expr
 
@@ -100,6 +113,7 @@ Memoria memoria;
    funciones queda antes. Al llegar a main se rellena ese goto (PN24). */
 programa
     : PROGRAM ID
+      /* $2 es el texto del ID (el nombre del programa) y @2.first_line su linea */
       { semantica.iniciarPrograma($2, @2.first_line);   /* PN1 */
         cuadruplos.iniciarPrograma(); }                 /* PN23 */
       SEMICOLON vars_opc funcs_list MAIN
@@ -127,7 +141,8 @@ vars
     : VAR var_decl var_decl_list
     ;
 
-/* Una declaracion: lista de ids, dos puntos, tipo y punto y coma */
+/* Una declaracion: lista de ids, dos puntos, tipo y punto y coma.
+   $3 es el Tipo que regreso la regla "type" (el simbolo 3 de la regla). */
 var_decl
     : id_list COLON type SEMICOLON { semantica.declararVariables($3); }   /* PN3 */
     ;
@@ -161,6 +176,7 @@ type
    Antes del cuerpo se guarda en que cuadruplo empieza la funcion (PN31):
    ese numero lo usa el gosub de cada llamada. Al final va un endfunc (PN32). */
 funcs
+    /* $1 = tipo de regreso (regla func_type), $2 = nombre de la funcion */
     : func_type ID { semantica.iniciarFuncion($1, $2, @2.first_line); }   /* PN4 */
       LPAREN params RPAREN LBRACKET vars_opc
       { semantica.fijarInicioFuncion(cuadruplos.siguiente()); }           /* PN31 */
@@ -185,13 +201,14 @@ params_p
     | /* vacio */
     ;
 
+/* $1 = nombre del parametro, $3 = su tipo */
 param
     : ID COLON type { semantica.agregarParametro($1, $3, @1.first_line); }   /* PN5 */
     ;
 
 /* ---------- Cuerpo y estatutos ---------- */
 
-/* { estatutos } */
+/* { estatutos }   No tiene acciones: las acciones estan en cada estatuto */
 body
     : LBRACE stmt_list RBRACE
     ;
@@ -201,6 +218,8 @@ stmt_list
     | /* vacio */
     ;
 
+/* Un estatuto es cualquiera de estos. El ultimo es un bloque: varios
+   estatutos entre corchetes que cuentan como uno solo. */
 statement
     : assign
     | condition
@@ -248,7 +267,8 @@ cycle
       DO statement SEMICOLON { cuadruplos.terminarWhile(); }                       /* PN30 */
     ;
 
-/* print(expresion, "letrero", ...);  se genera un cuadruplo print por cada cosa */
+/* print(expresion, "letrero", ...);  se genera un cuadruplo print por cada cosa.
+   $1 en print_item es el texto del letrero, con todo y comillas. */
 print
     : PRINT LPAREN print_item print_list RPAREN SEMICOLON
     ;
@@ -263,7 +283,8 @@ print_list
     | /* vacio */
     ;
 
-/* read(id); */
+/* read(id);   $3 es el nombre de la variable. usarVariable la busca
+   (semantica.cpp) y generarRead hace el cuadruplo (cuadruplos.cpp). */
 read
     : READ LPAREN ID RPAREN SEMICOLON
       { cuadruplos.generarRead(semantica.usarVariable($3, @3.first_line)); }   /* PN7, PN22 */
@@ -277,7 +298,8 @@ return_st
       { cuadruplos.generarReturn(semantica.validarReturn(@1.first_line), @1.first_line); }   /* PN10, PN37 */
     ;
 
-/* Llamada como estatuto (con ';'): puede ser de cualquier funcion, incluso void */
+/* Llamada como estatuto (con ';'): puede ser de cualquier funcion, incluso void.
+   La accion esta vacia: si la funcion regresa un valor, aqui no se usa. */
 f_call
     : f_call_expr SEMICOLON { }
     ;
@@ -306,7 +328,7 @@ args_p
 
 /* ---------- Expresiones (de menor a mayor precedencia) ----------
    La gramatica tiene un nivel por cada precedencia:
-     expresion -> relacionales  > < !=   (se resuelven al ultimo)
+     expresion -> relacionales  > < != == <= >=   (se resuelven al ultimo)
      exp       -> suma y resta  + -
      termino   -> mult. y div.  * /
      factor    -> parentesis, signo, variable, constante o llamada
@@ -328,6 +350,9 @@ rel_op
     : GT  { cuadruplos.agregarOperador(">"); }    /* PN12 */
     | LT  { cuadruplos.agregarOperador("<"); }    /* PN12 */
     | NE  { cuadruplos.agregarOperador("!="); }   /* PN12 */
+    | EQ  { cuadruplos.agregarOperador("=="); }   /* PN12 */
+    | LE  { cuadruplos.agregarOperador("<="); }   /* PN12 */
+    | GE  { cuadruplos.agregarOperador(">="); }   /* PN12 */
     ;
 
 /* termino + termino - termino ... */
@@ -387,7 +412,8 @@ cte
 
 %%
 
-/* Bison llama a esta funcion cuando encuentra un error de sintaxis */
+/* Bison llama a esta funcion cuando encuentra un error de sintaxis.
+   msg es el texto que arma Bison ("unexpected X, expecting Y"). */
 void yyerror(const char* msg) {
     fprintf(stderr, "Error sintactico (linea %d): %s\n", yylineno, msg);
 }

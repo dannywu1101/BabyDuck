@@ -1,0 +1,9 @@
+program p;
+var a, b, r : int; x : float;
+main {
+    r = a == b;
+    r = a + 1 <= b * 2;
+    r = x >= a;
+    if (a == 3) print("tres");;
+}
+end

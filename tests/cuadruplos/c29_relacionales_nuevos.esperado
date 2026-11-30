@@ -1,0 +1,24 @@
+Fila de cuadruplos
+  #    operador  izquierdo    derecho      resultado
+  1    goto      _            _            2
+  2    ==        1000         1001         5000
+  3    =         5000         _            1002
+  4    +         1000         7000         5001
+  5    *         1001         7001         5002
+  6    <=        5001         5002         5003
+  7    =         5003         _            1002
+  8    >=        2000         1000         5004
+  9    =         5004         _            1002
+  10   ==        1000         7002         5005
+  11   gotof     5005         _            13
+  12   print     _            _            9000
+  13   end       _            _            _
+
+Tabla de constantes
+  direccion  tipo     valor
+  7000       int      1
+  7001       int      2
+  7002       int      3
+  9000       letrero  "tres"
+
+Programa valido

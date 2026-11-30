@@ -1,6 +1,14 @@
 // ============================================================
 // BabyDuck - Analizador semantico (Etapas 2 y 4)
 //
+// Archivos relacionados:
+//   - parser.y: llama a estos metodos desde las reglas de la gramatica
+//   - directorio_funciones.hpp y tabla_variables.hpp: las estructuras
+//     que esta clase llena y consulta
+//   - memoria.hpp: reparte la direccion virtual de cada variable
+//   - cuadruplos.cpp: recibe lo que estos metodos regresan (la variable
+//     o la funcion encontrada) para generar los cuadruplos
+//
 // El parser solo revisa que el programa este bien escrito. Esta
 // clase revisa que tenga sentido: que no se declare un nombre dos
 // veces, que no se use una variable que no existe, etc.
@@ -16,9 +24,9 @@
 #define SEMANTICA_HPP
 
 #include <string>
-#include "Queue.h"
-#include "directorio_funciones.hpp"
-#include "memoria.hpp"
+#include "Queue.h"                  // fila de la actividad previa (include/Queue.h)
+#include "directorio_funciones.hpp" // DirectorioFunciones, FuncInfo y VarInfo
+#include "memoria.hpp"              // Memoria y enum Segmento
 
 class Semantica {
 public:
@@ -68,9 +76,6 @@ public:
 
     // Acceso de solo lectura al directorio (para imprimirlo con --tablas)
     const DirectorioFunciones& directorio() const { return directorio_; }
-
-    // La entrada del programa: dice cuanta memoria ocupan las globales y main
-    const FuncInfo* programa() const { return directorio_.buscar(nombrePrograma); }
 
 private:
     // Un id de "var a, b : int;" que todavia no sabe su tipo

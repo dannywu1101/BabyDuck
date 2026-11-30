@@ -3,11 +3,14 @@
 #include <vector>
 
 // Todo lo de este bloque solo se usa dentro de este archivo
+// (un "namespace" sin nombre lo esconde de los demas archivos)
 namespace {
 
-constexpr int NUM_OPERADORES = 8;
+// "constexpr" = valor fijo que se conoce desde que se compila
+constexpr int NUM_OPERADORES = 11; // los 11 del enum Operador (cubo_semantico.hpp)
 constexpr int NUM_OPERANDOS = 2;   // solo int y float pueden ser operandos
 
+// Nombres cortos para que la tabla de abajo se lea facil
 constexpr Tipo I = Tipo::ENTERO;
 constexpr Tipo F = Tipo::FLOTANTE;
 constexpr Tipo E = Tipo::ERROR;
@@ -16,6 +19,8 @@ constexpr Tipo E = Tipo::ERROR;
 // Cada bloque se lee como una tabla:   der: int  float
 //                                   izq int  [ .    .  ]
 //                                   izq float[ .    .  ]
+// Ejemplo: CUBO[0][0][1] es "int + float" y vale F (float).
+// El orden de los renglones es el del enum Operador.
 constexpr Tipo CUBO[NUM_OPERADORES][NUM_OPERANDOS][NUM_OPERANDOS] = {
     /* +  */ { { I, F }, { F, F } },
     /* -  */ { { I, F }, { F, F } },
@@ -24,6 +29,9 @@ constexpr Tipo CUBO[NUM_OPERADORES][NUM_OPERANDOS][NUM_OPERANDOS] = {
     /* >  */ { { I, I }, { I, I } },
     /* <  */ { { I, I }, { I, I } },
     /* != */ { { I, I }, { I, I } },
+    /* == */ { { I, I }, { I, I } },
+    /* <= */ { { I, I }, { I, I } },
+    /* >= */ { { I, I }, { I, I } },
     /* =  */ { { I, E }, { F, F } },
 };
 
@@ -43,6 +51,9 @@ const char* simbolo(Operador op) {
         case Operador::MAYOR:          return ">";
         case Operador::MENOR:          return "<";
         case Operador::DIFERENTE:      return "!=";
+        case Operador::IGUAL:          return "==";
+        case Operador::MENOR_IGUAL:    return "<=";
+        case Operador::MAYOR_IGUAL:    return ">=";
         default:                       return "=";
     }
 }
@@ -50,8 +61,10 @@ const char* simbolo(Operador op) {
 }
 
 // Consulta el cubo. Un operando void o error no esta en la tabla: da error.
+// La llama cuadruplos.cpp cada vez que genera una operacion.
 Tipo cubo::resultado(Operador op, Tipo izq, Tipo der) {
     if (!esNumerico(izq) || !esNumerico(der)) return Tipo::ERROR;
+    // static_cast<int>(op) convierte el operador a su numero (SUMA = 0, ...)
     return CUBO[static_cast<int>(op)][indice(izq)][indice(der)];
 }
 
@@ -61,8 +74,11 @@ Tipo cubo::resultadoUnario(Operador op, Tipo operando) {
     return esSigno && esNumerico(operando) ? operando : Tipo::ERROR;
 }
 
-// Imprime todas las combinaciones del cubo, agrupadas por tipo de operador
+// Imprime todas las combinaciones del cubo, agrupadas por tipo de operador.
+// No lee la tabla directo: llama a resultado(), asi lo que se imprime es
+// exactamente lo que usa el compilador.
 void cubo::imprimir() {
+    // Un grupo de operadores con su titulo
     struct Grupo {
         const char* titulo;
         std::vector<Operador> operadores;
@@ -71,7 +87,8 @@ void cubo::imprimir() {
         { "Aritmeticos",
           { Operador::SUMA, Operador::RESTA, Operador::MULTIPLICACION, Operador::DIVISION } },
         { "Relacionales (el int resultante vale 1 si es verdadero y 0 si es falso)",
-          { Operador::MAYOR, Operador::MENOR, Operador::DIFERENTE } },
+          { Operador::MAYOR, Operador::MENOR, Operador::DIFERENTE,
+            Operador::IGUAL, Operador::MENOR_IGUAL, Operador::MAYOR_IGUAL } },
         { "Asignacion (variable = expresion)",
           { Operador::ASIGNA } },
     };

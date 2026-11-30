@@ -1,4 +1,4 @@
-# BabyDuck – Compilador (Etapa 5: Memoria de ejecución y máquina virtual)
+# BabyDuck – Compilador y máquina virtual
 
 Danny Wu · A01286362 · TC3002B Compiladores
 
@@ -29,6 +29,7 @@ compilador/
 │   ├── memoria.*                # direcciones virtuales y tabla de constantes (Etapa 4)
 │   ├── memoria_ejecucion.*      # memoria al ejecutar: globales, constantes y pila de marcos (Etapa 5)
 │   ├── maquina_virtual.*        # ejecuta los cuádruplos (Etapa 5)
+│   ├── objeto.*                 # archivo objeto (.obj): lo que el compilador le pasa a la máquina virtual
 │   ├── cubo_semantico.*         # cubo semántico
 │   ├── tipos.hpp                # tipos de dato (int, float, void)
 │   └── main.cpp                 # programa principal
@@ -42,6 +43,7 @@ compilador/
 │   ├── cubo/         # salida de --cubo
 │   ├── cuadruplos/   # salida de --cuadruplos (.bd + .esperado)
 │   ├── ejecucion/    # salida de --ejecutar (.bd + .esperado, y .entrada si usa read)
+│   ├── objeto/       # contenido del .obj que genera --compilar (.bd + .esperado)
 │   └── run_tests.sh  # corre todo el test-plan
 ├── Makefile
 └── .gitignore
@@ -55,9 +57,11 @@ make                         # genera parser/scanner y compila ./babyduck
 ./babyduck --tokens a.bd     # solo muestra los tokens (línea, token, lexema)
 ./babyduck --tablas a.bd     # muestra el Directorio de Funciones y las Tablas de Variables
 ./babyduck --cuadruplos a.bd # muestra la fila de cuádruplos y la tabla de constantes
-./babyduck --ejecutar a.bd   # compila y ejecuta el programa en la máquina virtual
+./babyduck --compilar a.bd   # compila y genera el archivo objeto a.obj
+./babyduck --ejecutar a.obj  # ejecuta un archivo objeto en la máquina virtual
+./babyduck --ejecutar a.bd   # compila y ejecuta en un solo paso
 ./babyduck --cubo            # muestra el cubo semántico
-make test                    # corre los 263 test-cases
+make test                    # corre los 304 test-cases
 make clean                   # borra lo generado
 ```
 
@@ -65,7 +69,7 @@ Códigos de salida:
 
 - `0`: programa válido.
 - `1`: hubo un error léxico, sintáctico o semántico.
-- `2`: uso incorrecto o el archivo no existe.
+- `2`: uso incorrecto, el archivo no existe o el `.obj` no tiene el formato correcto.
 - `3`: error de ejecución (división entre cero, `read` sin número, recursión sin fin).
 
 ## Direcciones virtuales
@@ -76,6 +80,20 @@ Códigos de salida:
 | Locales | 3000 – 3999 | 4000 – 4999 | |
 | Temporales | 5000 – 5999 | 6000 – 6999 | |
 | Constantes | 7000 – 7999 | 8000 – 8999 | 9000 – 9999 |
+
+## Operadores relacionales
+
+`>`, `<`, `!=`, `==`, `<=` y `>=`. El BabyDuck original solo tiene los tres primeros; `==`, `<=` y `>=` se agregaron al final. El resultado siempre es un `int`: `1` si se cumple y `0` si no.
+
+## Archivo objeto
+
+`--compilar` genera un archivo de texto `.obj` con lo que necesita la máquina virtual:
+
+- **Funciones:** nombre, cuádruplo de inicio y recursos (variables y temporales `int` y `float`). La primera es el programa.
+- **Constantes:** dirección, tipo y valor.
+- **Cuádruplos:** operador, izquierdo, derecho y resultado.
+
+Ejemplos listos para probar: `tests/ejecucion/x25_factorial_ciclico_y_recursivo.bd` y `x26_fibonacci_ciclico_y_recursivo.bd`.
 
 ## Memoria de ejecución
 

@@ -1,33 +1,37 @@
 #include "directorio_funciones.hpp"
 #include <cstdio>
 
-// Igual que en la tabla de variables: la funcion va al final del vector
-// y la tabla hash guarda su posicion.
+// Igual que en la tabla de variables (tabla_variables.cpp: agregar):
+// la funcion va al final del vector y la tabla hash guarda su posicion.
 bool DirectorioFunciones::agregar(const FuncInfo& funcion) {
-    if (indice.contains(funcion.nombre)) return false;
-    indice.put(funcion.nombre, funciones.size());
+    if (indice.contains(funcion.nombre)) return false;   // nombre repetido
+    indice.put(funcion.nombre, funciones.size());        // posicion que va a ocupar
     funciones.push_back(funcion);
     return true;
 }
 
-// Solo para consultar: regresa nullptr si el nombre no es una funcion
+// Solo para consultar: regresa nullptr si el nombre no es una funcion.
+// "const FuncInfo*" es un puntero de solo lectura: se puede ver la
+// funcion pero no modificarla.
 const FuncInfo* DirectorioFunciones::buscar(const std::string& nombre) const {
     if (!indice.contains(nombre)) return nullptr;
     return &funciones[indice.get(nombre)];
 }
 
-// Para modificar una funcion que ya existe (agregarle parametros y variables)
+// Para modificar una funcion que ya existe (agregarle parametros y variables).
+// "FuncInfo&" es una referencia: lo que se le cambie queda en el directorio.
 FuncInfo& DirectorioFunciones::obtener(const std::string& nombre) {
     return funciones[indice.get(nombre)];
 }
 
-// "(int, float)" para una funcion, "-" para el programa
+// Texto de la firma: "(int, float)" para una funcion, "-" para el programa.
+// "static" significa que esta funcion solo se usa dentro de este archivo.
 static std::string firma(const FuncInfo& funcion) {
     if (funcion.esPrograma) return "-";
     std::string texto = "(";
     for (size_t i = 0; i < funcion.parametros.size(); i++) {
-        if (i > 0) texto += ", ";
-        texto += nombreTipo(funcion.parametros[i]);
+        if (i > 0) texto += ", ";                       // coma entre parametros
+        texto += nombreTipo(funcion.parametros[i]);     // nombreTipo esta en tipos.hpp
     }
     return texto + ")";
 }
@@ -40,12 +44,14 @@ void DirectorioFunciones::imprimir() const {
            "inicio", "retorno");
     for (const FuncInfo& funcion : funciones) {
         const char* tipo = funcion.esPrograma ? "program" : nombreTipo(funcion.tipoRetorno);
+        // Una funcion void no tiene direccion de regreso (-1): se muestra "-"
         std::string retorno = funcion.dirRetorno < 0 ? "-" : std::to_string(funcion.dirRetorno);
         printf("  %-14s %-8s %-6d %-16s %-7d %s\n", funcion.nombre.c_str(), tipo, funcion.linea,
                firma(funcion).c_str(), funcion.inicio, retorno.c_str());
     }
 
-    // Despues, la tabla de variables de cada una
+    // Despues, la tabla de variables de cada una (tabla_variables.cpp: imprimir)
+    // y la memoria que ocupa
     for (const FuncInfo& funcion : funciones) {
         printf("\nTabla de Variables: %s%s\n", funcion.nombre.c_str(),
                funcion.esPrograma ? " (globales)" : "");

@@ -1,0 +1,21 @@
+BabyDuck objeto
+funciones 2
+ejemplo 5 2 0 1 0
+doble 2 1 0 1 0
+constantes 3
+7000 int 2
+7001 int 3
+9000 letrero "el doble de 3 es"
+cuadruplos 12
+goto _ _ 5
+* 3000 7000 5000
+return 5000 _ 1001
+endfunc _ _ _
+era _ _ doble
+param 7001 _ 3000
+gosub doble _ 2
+= 1001 _ 5000
+= 5000 _ 1000
+print _ _ 9000
+print _ _ 1000
+end _ _ _

@@ -11,6 +11,11 @@
  *   2. Reglas: "patron { accion }". Cuando el texto coincide con el
  *      patron se ejecuta la accion, que regresa el token.
  *   3. Codigo C++ extra (aqui no se usa).
+ *
+ * Archivos relacionados:
+ *   - parser.y define los tokens (%token) y llama a yylex()
+ *   - main.cpp llama a yylex() directo en el modo --tokens
+ *   - Flex convierte este archivo en build/lexer.yy.cpp (ver Makefile)
  * ============================================================ */
 
 %{
@@ -20,10 +25,11 @@
 #include "tipos.hpp"          /* parser.tab.hpp usa Tipo en su %union */
 #include "parser.tab.hpp"     /* nombres de los tokens (lo genera Bison) */
 
-/* Contador de errores lexicos (lo lee main.cpp) */
+/* Contador de errores lexicos (lo lee main.cpp para saber si el programa es valido) */
 int lexErrors = 0;
 
-/* Antes de cada accion: guarda la linea del token para el parser (@N.first_line) */
+/* Antes de cada accion: guarda la linea del token para el parser (@N.first_line).
+   yylloc es la variable donde Bison espera la posicion del token. */
 #define YY_USER_ACTION yylloc.first_line = yylineno;
 
 /* yytext (el texto del token) cambia con cada token, asi que hay que
@@ -31,7 +37,9 @@ int lexErrors = 0;
    puntero que recibe el parser sigue siendo valido hasta que termina
    el programa. */
 static const char* guardarLexema(const char* texto) {
-    static std::unordered_set<std::string> lexemas;
+    static std::unordered_set<std::string> lexemas;    /* conjunto: no guarda repetidos */
+    /* insert regresa donde quedo el texto (nuevo o ya existente);
+       c_str() da el puntero a ese texto guardado */
     return lexemas.insert(texto).first->c_str();
 }
 
@@ -51,16 +59,23 @@ static void lexError(const char* msg) {
 %option noinput
 
 /* ---------- Definiciones auxiliares ---------- */
+/* una letra mayuscula o minuscula */
 letra       [a-zA-Z]
+/* un digito del 0 al 9 */
 digito      [0-9]
 
 /* ---------- Identificadores y constantes ---------- */
+/* id: empieza con letra y sigue con letras, digitos o guion bajo */
 id          {letra}({letra}|{digito}|_)*
+/* cte_int: uno o mas digitos (el + significa "uno o mas") */
 cte_int     {digito}+
+/* cte_float: digitos, un punto y mas digitos */
 cte_float   {digito}+\.{digito}+
+/* cte_string: comillas, cualquier cosa menos comillas o salto de linea, comillas */
 cte_string  \"[^"\n]*\"
 
 /* ---------- Elementos ignorados ---------- */
+/* espacios, tabuladores y saltos de linea */
 espacios    [ \t\r\n]+
 
 %%
@@ -69,6 +84,7 @@ espacios    [ \t\r\n]+
     si empatan, gana la regla que esta escrita primero. */
 
  /* ----- Palabras reservadas (van ANTES de id: prioridad) ----- */
+ /* PROGRAM, MAIN, ... son los tokens que declara parser.y con %token */
 "program"       { return PROGRAM; }
 "main"          { return MAIN; }
 "end"           { return END; }
@@ -85,7 +101,12 @@ espacios    [ \t\r\n]+
 "return"        { return RETURN; }
 
  /* ----- Operadores ----- */
+ /* Los de dos caracteres van primero solo por orden: Flex igual elige el
+    texto mas largo, asi que "<=" nunca se parte en "<" y "=" */
 "!="            { return NE; }
+"=="            { return EQ; }
+"<="            { return LE; }
+">="            { return GE; }
 "="             { return ASSIGN; }
 "+"             { return PLUS; }
 "-"             { return MINUS; }
@@ -119,9 +140,13 @@ espacios    [ \t\r\n]+
 {espacios}      { /* se descartan */ }
 
  /* ----- Errores lexicos ----- */
- /* Van al final: solo aplican si ningun patron valido coincidio */
+ /* Van al final: solo aplican si ningun patron valido coincidio.
+    No regresan token: el scanner reporta el error y sigue leyendo. */
+ /* digitos y un punto, sin digitos despues: 3. */
 {digito}+\.     { lexError("constante flotante incompleta"); }
+ /* comillas que abren y nunca cierran en ese renglon */
 \"[^"\n]*       { lexError("string sin cerrar"); }
+ /* el punto significa "cualquier otro caracter": @ # $ ... */
 .               { lexError("caracter no reconocido"); }
 
 %%
