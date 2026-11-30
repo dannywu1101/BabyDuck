@@ -42,6 +42,8 @@ public:
     void ejecutar();
 
 private:
+    // Referencia: la maquina no copia el programa, usa el mismo objeto que
+    // le pasaron. Por eso ese objeto debe seguir existiendo mientras corre.
     const ProgramaObjeto& programa;   // cuadruplos, funciones y constantes
     MemoriaEjecucion memoria;         // los valores de cada direccion
     int actual = 1;                   // numero del cuadruplo que se esta ejecutando

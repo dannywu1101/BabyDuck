@@ -48,6 +48,8 @@ bool Semantica::yaExisteEnGlobal(const std::string& nombre, int linea) {
     // Ya hay una funcion (o el programa) con ese nombre?
     // "if (const FuncInfo* funcion = ...)" busca y pregunta a la vez:
     // entra al if solo si buscar() encontro algo (no regreso nullptr).
+    // funcion->esPrograma: la flecha "->" lee un campo del dato al que
+    // apunta el puntero (con una referencia o un dato se usa el punto ".").
     if (const FuncInfo* funcion = directorio_.buscar(nombre)) {
         reportarDuplicado(nombre, linea, funcion->esPrograma ? "programa" : "funcion",
                           funcion->linea);
@@ -185,6 +187,8 @@ void Semantica::terminarPrograma() {
 // PN7  Busca primero en el ambito actual y luego en el global.
 //      Por eso una variable local oculta a una global con el mismo nombre.
 //      El resultado se lo pasa parser.y a cuadruplos.agregarVariable (PN11).
+//      Regresa el mismo puntero que dio buscar(): apunta a la variable
+//      que esta dentro de la tabla (no es una copia).
 const VarInfo* Semantica::usarVariable(const std::string& nombre, int linea) {
     if (const VarInfo* variable = ambitoActual().variables.buscar(nombre)) return variable;
     if (const VarInfo* variable = global().variables.buscar(nombre)) return variable;
@@ -204,6 +208,8 @@ const VarInfo* Semantica::usarVariable(const std::string& nombre, int linea) {
 //      El resultado se lo pasa parser.y a cuadruplos.iniciarLlamada (PN33).
 const FuncInfo* Semantica::llamarFuncion(const std::string& nombre, int linea) {
     const FuncInfo* funcion = directorio_.buscar(nombre);
+    // "funcion && ..." primero revisa que el puntero no sea nullptr. Si lo
+    // es, ya no se evalua lo de la derecha (usar -> con nullptr truena).
     if (funcion && !funcion->esPrograma) return funcion;   // todo bien
 
     // No es una funcion: se elige el mensaje segun lo que si es
@@ -238,10 +244,10 @@ const FuncInfo* Semantica::validarReturn(int linea) {
         error(linea, "return no se permite en main, solo dentro de una funcion");
         return nullptr;
     }
-    const FuncInfo& funcion = ambitoActual();
+    const FuncInfo& funcion = ambitoActual();   // referencia: la funcion del directorio
     if (funcion.tipoRetorno == Tipo::VACIO) {
         error(linea, "la funcion '" + funcion.nombre + "' es void y no puede regresar un valor");
         return nullptr;
     }
-    return &funcion;
+    return &funcion;   // "&" convierte la referencia en puntero (su direccion)
 }

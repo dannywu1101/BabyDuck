@@ -12,6 +12,7 @@ static const char* VACIO = "_";
 // La usa la maquina virtual en el cuadruplo "era" (maquina_virtual.cpp).
 const FuncionObjeto* ProgramaObjeto::buscarFuncion(const std::string& nombre) const {
     for (const FuncionObjeto& funcion : funciones) {
+        // "&funcion" = la direccion de esa funcion dentro del vector
         if (funcion.nombre == nombre) return &funcion;
     }
     return nullptr;
@@ -100,6 +101,8 @@ static std::string parteDesdeArchivo(const std::string& texto) {
     return texto == VACIO ? "" : texto;
 }
 
+// "ProgramaObjeto& objeto" sin const: es un parametro de SALIDA. La funcion
+// llena el objeto que le paso quien la llamo (main.cpp).
 bool cargarObjeto(const std::string& ruta, ProgramaObjeto& objeto) {
     std::ifstream archivo(ruta);          // abre el archivo para leer
     if (!archivo) return false;           // el archivo no existe

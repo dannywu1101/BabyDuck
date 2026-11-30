@@ -60,6 +60,9 @@ Casillas& MemoriaEjecucion::casillasDe(int direccion, Marco& marco) {
 // (una referencia: se puede leer y tambien modificar).
 // Nunca deberian fallar: si fallan, la direccion no la genero el
 // compilador (por ejemplo, un archivo objeto modificado a mano).
+// Regresa "int&": una referencia a la casilla misma, no una copia de su
+// valor. Por eso se puede escribir  casillaEntera(...) = 5;  y el 5 queda
+// guardado en la memoria (ver escribirEn mas abajo).
 int& MemoriaEjecucion::casillaEntera(int direccion, Marco& marco) {
     std::vector<int>& casillas = casillasDe(direccion, marco).enteros;   // el vector correcto
     int posicion = posicionDe(direccion);                                // el indice
@@ -82,6 +85,7 @@ double& MemoriaEjecucion::casillaFlotante(int direccion, Marco& marco) {
 
 // pilaMarcos.back() es el marco del tope: el de la funcion que se ejecuta
 double MemoriaEjecucion::leer(int direccion) {
+    // Referencia al marco del tope: se lee directo de el, sin copiarlo
     Marco& actual = pilaMarcos.back();
     if (esEntera(direccion)) return casillaEntera(direccion, actual);
     return casillaFlotante(direccion, actual);
@@ -93,6 +97,7 @@ void MemoriaEjecucion::escribir(int direccion, double valor) {
 
 // Escribe en el marco que se le diga. Lo normal es el marco actual
 // (escribir), pero "param" escribe en el marco nuevo (escribirParametro).
+// "Marco& marco" sin const: lo que se escribe queda en el marco original.
 void MemoriaEjecucion::escribirEn(Marco& marco, int direccion, double valor) {
     if (!esEntera(direccion)) {
         casillaFlotante(direccion, marco) = valor;   // un float se guarda tal cual

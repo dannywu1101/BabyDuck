@@ -109,11 +109,14 @@ void GeneradorCuadruplos::generarOperacion() {
 
 // PN11  parser.y la llama con lo que regreso semantica.usarVariable (PN7).
 //       variable->direccion la repartio memoria.cpp al declararla.
+//       "variable" es un puntero: si la variable no existe llega nullptr,
+//       y por eso se revisa ANTES de usar la flecha "->".
 void GeneradorCuadruplos::agregarVariable(const VarInfo* variable) {
     if (variable == nullptr) {
         agregarOperando(PENDIENTE, Tipo::ERROR);   // no existe: ya se reporto el error
         return;
     }
+    // variable->direccion: el campo "direccion" de la variable apuntada
     agregarOperando(std::to_string(variable->direccion), variable->tipo);
 }
 
@@ -314,6 +317,8 @@ void GeneradorCuadruplos::agregarArgumento(int linea) {
 
     // Si la funcion no existe o sobran argumentos, no hay parametro que llenar
     // (el error de la cantidad se reporta en terminarLlamada)
+    // El "||" se detiene en cuanto algo es verdadero: si funcion es nullptr
+    // ya no se evalua funcion->parametros (que tronaria).
     const FuncInfo* funcion = llamada.funcion;
     if (funcion == nullptr || posicion >= static_cast<int>(funcion->parametros.size())) return;
 

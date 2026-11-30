@@ -38,6 +38,8 @@
 #include "parser.tab.hpp"        // numeros de los tokens (lo genera Bison)
 
 // Cosas que definen el scanner (Flex) y el parser (Bison)
+// (FILE* es un puntero a un archivo abierto; char* es un puntero al
+//  primer caracter de un texto. Guia de punteros en tipos.hpp)
 extern FILE* yyin;       // archivo que lee el scanner
 extern char* yytext;     // texto del token actual
 extern int yylineno;     // linea actual
@@ -150,6 +152,8 @@ static int parseProgram(Modo modo, const std::string& ruta) {
 }
 
 // Convierte la opcion (--tokens, ...) al Modo. Regresa false si no existe.
+// "Modo& modo" es un parametro de salida: aqui se llena la variable modo
+// que declaro main.
 static bool leerModo(const char* opcion, Modo& modo) {
     if (strcmp(opcion, "--tokens") == 0)          modo = Modo::TOKENS;
     else if (strcmp(opcion, "--tablas") == 0)     modo = Modo::TABLAS;
@@ -162,6 +166,7 @@ static bool leerModo(const char* opcion, Modo& modo) {
 
 // argc = cuantos argumentos llegaron (el nombre del programa cuenta como 1)
 // argv = los argumentos: argv[0] es "./babyduck", argv[1] el primero, etc.
+//        "char* argv[]" es un arreglo de textos (cada char* es un texto).
 int main(int argc, char* argv[]) {
     // --cubo es el unico modo que no lleva archivo
     if (argc == 2 && strcmp(argv[1], "--cubo") == 0) {
@@ -196,7 +201,7 @@ int main(int argc, char* argv[]) {
 
     // Cualquier otro caso: se abre el programa fuente para el scanner
     yyin = fopen(path, "r");
-    if (yyin == nullptr) {
+    if (yyin == nullptr) {       // fopen regresa nullptr si no pudo abrir el archivo
         fprintf(stderr, "No se pudo abrir el archivo: %s\n", path);
         return 2;
     }
