@@ -39,7 +39,8 @@ int lexErrors = 0;
 static const char* guardarLexema(const char* texto) {
     static std::unordered_set<std::string> lexemas;    /* conjunto: no guarda repetidos */
     /* insert regresa donde quedo el texto (nuevo o ya existente);
-       c_str() da el puntero a ese texto guardado */
+       ->c_str() da un const char*: el puntero a ese texto guardado.
+       Ese puntero es el que viaja al parser en yylval.nombre. */
     return lexemas.insert(texto).first->c_str();
 }
 

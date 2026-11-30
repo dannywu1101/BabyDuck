@@ -13,6 +13,8 @@ bool DirectorioFunciones::agregar(const FuncInfo& funcion) {
 // Solo para consultar: regresa nullptr si el nombre no es una funcion.
 // "const FuncInfo*" es un puntero de solo lectura: se puede ver la
 // funcion pero no modificarla.
+// Mismo patron que tabla_variables.cpp: buscar. nullptr = no existe;
+// &funciones[...] = la direccion de la funcion dentro del vector.
 const FuncInfo* DirectorioFunciones::buscar(const std::string& nombre) const {
     if (!indice.contains(nombre)) return nullptr;
     return &funciones[indice.get(nombre)];
@@ -20,6 +22,8 @@ const FuncInfo* DirectorioFunciones::buscar(const std::string& nombre) const {
 
 // Para modificar una funcion que ya existe (agregarle parametros y variables).
 // "FuncInfo&" es una referencia: lo que se le cambie queda en el directorio.
+// Aqui se usa referencia y no puntero porque la funcion siempre existe
+// (quien llama ya lo reviso), asi que no hace falta el caso nullptr.
 FuncInfo& DirectorioFunciones::obtener(const std::string& nombre) {
     return funciones[indice.get(nombre)];
 }

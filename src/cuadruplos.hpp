@@ -144,7 +144,8 @@ public:
 private:
     // Una llamada que se esta leyendo: f(a, b ...
     struct Llamada {
-        const FuncInfo* funcion;   // nullptr si la funcion no existe
+        const FuncInfo* funcion;   // puntero a la funcion en el directorio;
+                                   // nullptr si la funcion no existe
         int numArgumentos;         // cuantos argumentos se han leido
     };
 

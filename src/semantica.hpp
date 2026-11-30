@@ -53,8 +53,13 @@ public:
     void terminarPrograma();
 
     // ----- Usos (validan contra las tablas) -----
-    // Los cuatro regresan un puntero a la tabla, o nullptr si hubo error.
-    // El puntero solo se usa en ese momento (no se guarda para despues).
+    // Los cuatro regresan un PUNTERO a la tabla, o nullptr si hubo error.
+    // Se usa puntero (y no referencia) justo porque puede no haber nada que
+    // regresar. Quien lo recibe (cuadruplos.cpp) siempre revisa primero si
+    // es nullptr. (Guia de punteros y referencias en tipos.hpp)
+    // El puntero solo se usa en ese momento (no se guarda para despues),
+    // porque apunta a un elemento de un vector y el vector puede moverlo
+    // de lugar cuando crece.
     // PN7  id en una asignacion, read o expresion: debe ser una variable visible.
     //      Regresa la variable (con su tipo y su direccion).
     const VarInfo* usarVariable(const std::string& nombre, int linea);
@@ -74,7 +79,9 @@ public:
     // Cuantos errores semanticos se han reportado
     int errores() const { return numErrores; }
 
-    // Acceso de solo lectura al directorio (para imprimirlo con --tablas)
+    // Acceso de solo lectura al directorio (para imprimirlo con --tablas).
+    // Regresa una referencia const: se ve el directorio real, sin copiarlo
+    // y sin poder modificarlo.
     const DirectorioFunciones& directorio() const { return directorio_; }
 
 private:
@@ -94,7 +101,9 @@ private:
     bool enDescartada = false;
     int numErrores = 0;
 
-    // Ayudas internas (explicadas en semantica.cpp)
+    // Ayudas internas (explicadas en semantica.cpp).
+    // global() y ambitoActual() regresan una referencia SIN const: se usan
+    // para modificar la funcion que esta guardada en el directorio.
     FuncInfo& global();
     FuncInfo& ambitoActual();
     bool enFuncion() const;

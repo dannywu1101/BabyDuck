@@ -30,6 +30,8 @@ void MaquinaVirtual::ejecutar() {
         if (actual < 1 || actual > static_cast<int>(fila.size())) {
             errorDeEjecucion("el cuadruplo " + std::to_string(actual) + " no existe");
         }
+        // Referencias: c y op son el cuadruplo y su operador tal como estan
+        // en la fila. No se copian en cada vuelta del ciclo.
         const Cuadruplo& c = fila[actual - 1];   // el cuadruplo que toca
         const std::string& op = c.operador;      // su codigo de operacion
 
@@ -139,6 +141,8 @@ void MaquinaVirtual::leer(const Cuadruplo& c) {
 void MaquinaVirtual::llamar(const Cuadruplo& c) {
     const FuncionObjeto* funcion = programa.buscarFuncion(c.resultado);
     if (funcion == nullptr) errorDeEjecucion("la funcion '" + c.resultado + "' no existe");
+    // buscarFuncion regresa un puntero y apartarMarco pide una referencia:
+    // "*funcion" es "el dato al que apunta el puntero".
     memoria.apartarMarco(*funcion);
 }
 

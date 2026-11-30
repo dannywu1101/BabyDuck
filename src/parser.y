@@ -57,7 +57,8 @@ Memoria memoria;
 /* Valores que pueden cargar los simbolos.
    El scanner llena yylval.nombre (lexer.l) y aqui se lee como $1, $2, ... */
 %union {
-    const char* nombre;   /* texto de un ID o de una constante */
+    const char* nombre;   /* texto de un ID o de una constante: es un puntero
+                             al texto que guardo el scanner (guardarLexema) */
     Tipo tipo;            /* tipo de "type" y "func_type" */
 }
 
