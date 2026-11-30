@@ -1,8 +1,8 @@
 #include "cuadruplos.hpp"
 #include <cstdio>
-#include "cubo_semantico.hpp"
-#include "memoria.hpp"
-#include "semantica.hpp"
+#include "cubo_semantico.hpp"   // cubo::resultado: tipo de cada operacion
+#include "memoria.hpp"          // memoria: direcciones de temporales y constantes
+#include "semantica.hpp"        // semantica.error: para reportar errores de tipos
 
 // Marca que se mete a la pila de operadores al abrir un parentesis
 static const char* FONDO_FALSO = "(";
@@ -11,6 +11,7 @@ static const char* FONDO_FALSO = "(";
 static const char* PENDIENTE = "?";
 
 // Convierte el simbolo de la pila ("+", ">", ...) al Operador que usa el cubo
+// (enum Operador de cubo_semantico.hpp)
 static Operador aOperador(const std::string& simbolo) {
     if (simbolo == "+")  return Operador::SUMA;
     if (simbolo == "-")  return Operador::RESTA;
@@ -19,6 +20,9 @@ static Operador aOperador(const std::string& simbolo) {
     if (simbolo == ">")  return Operador::MAYOR;
     if (simbolo == "<")  return Operador::MENOR;
     if (simbolo == "!=") return Operador::DIFERENTE;
+    if (simbolo == "==") return Operador::IGUAL;
+    if (simbolo == "<=") return Operador::MENOR_IGUAL;
+    if (simbolo == ">=") return Operador::MAYOR_IGUAL;
     return Operador::ASIGNA;
 }
 
@@ -37,13 +41,15 @@ static bool noSePuedeAsignar(Tipo destino, Tipo valor) {
 
 // ---------- Ayudas internas ----------
 
-// Mete un operando (su direccion) y su tipo a las pilas
+// Mete un operando (su direccion) y su tipo a las pilas.
+// Siempre se meten y se sacan juntos, para que no se desacomoden.
 void GeneradorCuadruplos::agregarOperando(const std::string& direccion, Tipo tipo) {
     pilaOperandos.push(direccion);
     pilaTipos.push(tipo);
 }
 
-// Agrega un cuadruplo al final de la fila
+// Agrega un cuadruplo al final de la fila.
+// Todos los cuadruplos del compilador se crean aqui.
 void GeneradorCuadruplos::agregar(const std::string& operador, const std::string& izquierdo,
                                   const std::string& derecho, const std::string& resultado) {
     fila.push_back(Cuadruplo{ operador, izquierdo, derecho, resultado });
@@ -54,7 +60,8 @@ int GeneradorCuadruplos::siguiente() const {
     return static_cast<int>(fila.size()) + 1;
 }
 
-// Completa un salto pendiente: el cuadruplo "numero" va a saltar a "destino"
+// Completa un salto pendiente: el cuadruplo "numero" va a saltar a "destino".
+// El -1 es porque los cuadruplos se numeran desde 1 y el vector desde 0.
 void GeneradorCuadruplos::rellenar(int numero, int destino) {
     fila[numero - 1].resultado = std::to_string(destino);
 }
@@ -69,6 +76,8 @@ bool GeneradorCuadruplos::topeEs(const std::string& a, const std::string& b,
 
 // Cada resultado intermedio se guarda en un temporal nuevo.
 // Su direccion depende de su tipo: 5000... si es int, 6000... si es float.
+// La direccion la reparte memoria.cpp (nuevaDireccion) y se guarda como
+// texto porque las partes del cuadruplo son texto.
 std::string GeneradorCuadruplos::nuevoTemporal(Tipo tipo) {
     return std::to_string(memoria.nuevaDireccion(Segmento::TEMPORAL, tipo));
 }
@@ -98,7 +107,8 @@ void GeneradorCuadruplos::generarOperacion() {
 
 // ---------- Puntos neuralgicos: expresiones ----------
 
-// PN11
+// PN11  parser.y la llama con lo que regreso semantica.usarVariable (PN7).
+//       variable->direccion la repartio memoria.cpp al declararla.
 void GeneradorCuadruplos::agregarVariable(const VarInfo* variable) {
     if (variable == nullptr) {
         agregarOperando(PENDIENTE, Tipo::ERROR);   // no existe: ya se reporto el error
@@ -107,7 +117,8 @@ void GeneradorCuadruplos::agregarVariable(const VarInfo* variable) {
     agregarOperando(std::to_string(variable->direccion), variable->tipo);
 }
 
-// PN11
+// PN11  El texto es el que mando el scanner (lexer.l). memoria.cpp le da
+//       una direccion (7000... u 8000...) y la apunta en la tabla de constantes.
 void GeneradorCuadruplos::agregarConstante(const std::string& texto, Tipo tipo) {
     agregarOperando(std::to_string(memoria.direccionConstante(texto, tipo)), tipo);
 }
@@ -117,22 +128,25 @@ void GeneradorCuadruplos::agregarOperador(const std::string& simbolo) {
     pilaOperadores.push(simbolo);
 }
 
-// PN13
+// PN13  parser.y la llama al terminar cada termino de una suma o resta
 void GeneradorCuadruplos::resolverSumaResta() {
     if (topeEs("+", "-")) generarOperacion();
 }
 
-// PN14
+// PN14  parser.y la llama al terminar cada factor de una multiplicacion o division
 void GeneradorCuadruplos::resolverMultDiv() {
     if (topeEs("*", "/")) generarOperacion();
 }
 
-// PN15
+// PN15  parser.y la llama al terminar el lado derecho de una comparacion
 void GeneradorCuadruplos::resolverRelacional() {
-    if (topeEs(">", "<", "!=")) generarOperacion();
+    // topeEs compara contra 3 simbolos a la vez, por eso se llama dos veces
+    if (topeEs(">", "<", "!=") || topeEs("==", "<=", ">=")) generarOperacion();
 }
 
-// PN16
+// PN16  Con el fondo falso en el tope, topeEs() no encuentra los operadores
+//       de afuera y no se resuelven antes de tiempo. Ejemplo: en a * (b + c)
+//       el * espera a que termine todo el parentesis.
 void GeneradorCuadruplos::abrirParentesis() {
     pilaOperadores.push(FONDO_FALSO);
 }
@@ -148,6 +162,7 @@ void GeneradorCuadruplos::generarNegativo() {
     Tipo tipo = pilaTipos.pop();
     Tipo tipoResultado = cubo::resultadoUnario(Operador::RESTA, tipo);
 
+    // El 0 es una constante mas: memoria.cpp le da (o le reusa) su direccion
     std::string cero = std::to_string(memoria.direccionConstante("0", Tipo::ENTERO));
     std::string temporal = nuevoTemporal(tipoResultado);
     agregar("-", cero, operando, temporal);
@@ -171,10 +186,10 @@ void GeneradorCuadruplos::generarAsignacion(const std::string& nombre, int linea
     agregar(operador, valor, "", variable);
 }
 
-// PN20
+// PN20  El resultado de la expresion es el operando del tope
 void GeneradorCuadruplos::generarPrint() {
     std::string valor = pilaOperandos.pop();
-    pilaTipos.pop();
+    pilaTipos.pop();   // el tipo no se usa, pero se saca para que las pilas sigan a la par
     agregar("print", "", "", valor);
 }
 
@@ -203,7 +218,7 @@ void GeneradorCuadruplos::iniciarMain() {
     rellenar(1, siguiente());
 }
 
-// PN25
+// PN25  Cuando la maquina virtual llega a este cuadruplo, se detiene
 void GeneradorCuadruplos::terminarPrograma() {
     agregar("end", "", "", "");
 }
@@ -271,7 +286,8 @@ void GeneradorCuadruplos::terminarWhile() {
 //     gosub  f  _  inicio     salta al cuadruplo donde empieza f
 //     =      f  _  t2         (solo si f regresa un valor y se usa)
 
-// PN32
+// PN32  La maquina virtual quita el marco de la funcion y regresa a
+//       donde se llamo (maquina_virtual.cpp: regresar)
 void GeneradorCuadruplos::terminarFuncion() {
     agregar("endfunc", "", "", "");
 }
@@ -280,7 +296,7 @@ void GeneradorCuadruplos::terminarFuncion() {
 //       llamada se registra igual para poder leer sus argumentos.
 void GeneradorCuadruplos::iniciarLlamada(const FuncInfo* funcion) {
     if (funcion != nullptr) agregar("era", "", "", funcion->nombre);
-    pilaLlamadas.push(Llamada{ funcion, 0 });
+    pilaLlamadas.push(Llamada{ funcion, 0 });   // 0 argumentos leidos hasta ahora
     // Fondo falso: los argumentos no deben tocar los operadores de afuera
     pilaOperadores.push(FONDO_FALSO);
 }
@@ -309,6 +325,7 @@ void GeneradorCuadruplos::agregarArgumento(int linea) {
                                nombreTipo(tipoArgumento) + " a un parametro " +
                                nombreTipo(tipoParametro));
     }
+    // dirParametros lo lleno semantica.cpp (agregarParametro, PN5)
     agregar("param", argumento, "", std::to_string(funcion->dirParametros[posicion]));
 }
 
@@ -324,6 +341,8 @@ void GeneradorCuadruplos::terminarLlamada(const std::string& nombre, int linea) 
         semantica.error(linea, "la funcion '" + nombre + "' espera " + std::to_string(esperados) +
                                " argumento(s) y recibio " + std::to_string(llamada.numArgumentos));
     }
+    // inicio lo fijo semantica.cpp (fijarInicioFuncion, PN31). En una llamada
+    // recursiva ya esta fijo, porque el PN31 va antes del cuerpo de la funcion.
     agregar("gosub", funcion->nombre, "", std::to_string(funcion->inicio));
 }
 
@@ -362,6 +381,7 @@ static const char* parte(const std::string& texto) {
     return texto.empty() ? "_" : texto.c_str();
 }
 
+// La llama main.cpp en el modo --cuadruplos
 void GeneradorCuadruplos::imprimir() const {
     printf("Fila de cuadruplos\n");
     printf("  %-4s %-9s %-12s %-12s %s\n", "#", "operador", "izquierdo", "derecho", "resultado");

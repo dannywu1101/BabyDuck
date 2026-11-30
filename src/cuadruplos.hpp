@@ -1,6 +1,14 @@
 // ============================================================
 // BabyDuck - Generador de cuadruplos (Etapas 3 y 4)
 //
+// Archivos relacionados:
+//   - parser.y: llama a estos metodos desde las reglas de la gramatica
+//   - semantica.cpp: le entrega la variable o la funcion ya validada
+//   - cubo_semantico.cpp: dice el tipo de cada resultado
+//   - memoria.cpp: reparte las direcciones de temporales y constantes
+//   - objeto.cpp: copia la fila al archivo objeto
+//   - maquina_virtual.cpp: ejecuta cada cuadruplo
+//
 // Un cuadruplo es una instruccion sencilla con 4 partes:
 //     (operador, operando izquierdo, operando derecho, resultado)
 // Ejemplo:  a + b * c  se traduce a
@@ -24,7 +32,8 @@
 // neuralgicos PN11 a PN37.
 //
 // Cuadruplos que existen:
-//     + - * / > < !=   (op, izq, der, resultado)
+//     + - * /          (op, izq, der, resultado)
+//     > < != == <= >=  (op, izq, der, resultado)   el resultado es 1 o 0
 //     =                (=, valor, _, variable)
 //     print            (print, _, _, valor)
 //     read             (read, _, _, variable)
@@ -42,9 +51,9 @@
 
 #include <string>
 #include <vector>
-#include "Stack.h"
-#include "directorio_funciones.hpp"
-#include "tipos.hpp"
+#include "Stack.h"                   // pila de la actividad previa (include/Stack.h)
+#include "directorio_funciones.hpp"  // FuncInfo y VarInfo
+#include "tipos.hpp"                 // enum Tipo
 
 // Las 4 partes de un cuadruplo. Una parte que no se usa queda vacia ("").
 struct Cuadruplo {
@@ -62,13 +71,14 @@ public:
     void agregarVariable(const VarInfo* variable);
     // PN11  Llega una constante: igual, con la direccion de la constante
     void agregarConstante(const std::string& texto, Tipo tipo);
-    // PN12  Llega un operador (+ - * / > < != =): se guarda en su pila
+    // PN12  Llega un operador (+ - * / > < != == <= >= =): se guarda en su pila
     void agregarOperador(const std::string& simbolo);
     // PN13  Termino un TERMINO: si hay un + o - esperando, se genera su cuadruplo
     void resolverSumaResta();
     // PN14  Termino un FACTOR: si hay un * o / esperando, se genera su cuadruplo
     void resolverMultDiv();
-    // PN15  Termino la segunda EXP: si hay un > < != esperando, se genera su cuadruplo
+    // PN15  Termino la segunda EXP: si hay un relacional (> < != == <= >=)
+    //       esperando, se genera su cuadruplo
     void resolverRelacional();
     // PN16  "(": mete un fondo falso para proteger a los operadores de afuera
     void abrirParentesis();
@@ -138,15 +148,16 @@ private:
         int numArgumentos;         // cuantos argumentos se han leido
     };
 
-    Stack<std::string> pilaOperandos;
-    Stack<Tipo> pilaTipos;
-    Stack<std::string> pilaOperadores;
-    Stack<int> pilaSaltos;
-    Stack<Llamada> pilaLlamadas;
+    Stack<std::string> pilaOperandos;    // direcciones (como texto) que esperan ser usadas
+    Stack<Tipo> pilaTipos;               // el tipo de cada operando, en el mismo orden
+    Stack<std::string> pilaOperadores;   // + - * / > < != == <= >= = y el fondo falso "("
+    Stack<int> pilaSaltos;               // numeros de cuadruplos de salto por rellenar
+    Stack<Llamada> pilaLlamadas;         // llamadas abiertas: f(g(1), ...
     // La fila de cuadruplos. Es un vector porque los saltos se generan
     // incompletos y luego hay que regresar a rellenarlos por su numero.
     std::vector<Cuadruplo> fila;
 
+    // Ayudas internas (explicadas en cuadruplos.cpp)
     void agregarOperando(const std::string& direccion, Tipo tipo);
     void agregar(const std::string& operador, const std::string& izquierdo,
                  const std::string& derecho, const std::string& resultado);

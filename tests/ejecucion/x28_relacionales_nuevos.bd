@@ -1,0 +1,19 @@
+program p;
+var a, i : int; x : float;
+main {
+    a = 3;
+    x = 3.0;
+    print(a == 3, a == 4, a <= 3, a <= 2, a >= 3, a >= 4);
+    print(x == a, x <= 2.5, x >= 2.5);
+    i = 1;
+    while (i <= 3) do [
+        if (i == 2) print("dos"); else print(i);;
+        i = i + 1;
+    ];
+    i = 3;
+    while (i >= 1) do [
+        print(i);
+        i = i - 1;
+    ];
+}
+end

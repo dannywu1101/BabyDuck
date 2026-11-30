@@ -1,0 +1,11 @@
+program p;
+var a : int; x : float;
+void f() [ { } ];
+main {
+    a = x == 1.5;
+    x = a <= 2;
+    a = x >= a;
+    a = 1.5 + (a == 2);
+    a = b == 1;
+}
+end

@@ -1,0 +1,42 @@
+program fibonacci;
+var n, i : int;
+
+int fibRecursivo(k : int) [
+    {
+        if (k < 2) return k;;
+        return fibRecursivo(k - 1) + fibRecursivo(k - 2);
+    }
+];
+
+int fibCiclico(k : int) [
+    var anterior, actual, siguiente, contador : int;
+    {
+        anterior = 0;
+        actual = 1;
+        contador = 0;
+        while (contador < k) do [
+            siguiente = anterior + actual;
+            anterior = actual;
+            actual = siguiente;
+            contador = contador + 1;
+        ];
+        return anterior;
+    }
+];
+
+main {
+    read(n);
+    print("Fibonacci con ciclo");
+    i = 0;
+    while (i < n) do [
+        print(fibCiclico(i));
+        i = i + 1;
+    ];
+    print("Fibonacci con recursion");
+    i = 0;
+    while (i < n) do [
+        print(fibRecursivo(i));
+        i = i + 1;
+    ];
+}
+end

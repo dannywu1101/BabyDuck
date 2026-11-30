@@ -1,0 +1,8 @@
+program p;
+var n : int;
+main {
+    read(n);
+    if (n < 0) print("El numero debe ser positivo");
+    else print("El numero es valido");;
+}
+end

@@ -5,7 +5,9 @@
 // BabyDuck no tiene funciones anidadas, asi que solo hay dos niveles:
 // el global (programa y main) y el local de la funcion actual.
 
-// La entrada del programa: su tabla guarda las variables globales
+// La entrada del programa: su tabla guarda las variables globales.
+// obtener() esta en directorio_funciones.cpp y regresa una referencia,
+// asi que lo que se le cambie queda guardado en el directorio.
 FuncInfo& Semantica::global() {
     return directorio_.obtener(nombrePrograma);
 }
@@ -25,6 +27,7 @@ bool Semantica::enFuncion() const {
 
 // Todos los errores semanticos pasan por aqui: se imprimen y se cuentan.
 // El analisis NO se detiene, asi se reportan todos los errores del programa.
+// main.cpp pregunta por errores() al final para decir si el programa es valido.
 void Semantica::error(int linea, const std::string& mensaje) {
     fprintf(stderr, "Error semantico (linea %d): %s\n", linea, mensaje.c_str());
     numErrores++;
@@ -43,6 +46,8 @@ void Semantica::reportarDuplicado(const std::string& nombre, int linea,
 // Regresa true (y reporta el error) si el nombre ya esta ocupado.
 bool Semantica::yaExisteEnGlobal(const std::string& nombre, int linea) {
     // Ya hay una funcion (o el programa) con ese nombre?
+    // "if (const FuncInfo* funcion = ...)" busca y pregunta a la vez:
+    // entra al if solo si buscar() encontro algo (no regreso nullptr).
     if (const FuncInfo* funcion = directorio_.buscar(nombre)) {
         reportarDuplicado(nombre, linea, funcion->esPrograma ? "programa" : "funcion",
                           funcion->linea);
@@ -70,7 +75,7 @@ bool Semantica::declarar(const VarInfo& variable) {
                           nombreCategoria(previa->categoria), previa->linea);
         return false;
     }
-    ambitoActual().variables.agregar(variable);
+    ambitoActual().variables.agregar(variable);   // tabla_variables.cpp: agregar
     return true;
 }
 
@@ -81,13 +86,15 @@ bool Semantica::declarar(const VarInfo& variable) {
 void Semantica::iniciarPrograma(const std::string& nombre, int linea) {
     nombrePrograma = nombre;
     nombreAmbito = nombre;
+    // Campos de FuncInfo en orden (directorio_funciones.hpp): nombre, tipo de
+    // regreso, esPrograma = true, linea, y los demas vacios ({}).
     directorio_.agregar(FuncInfo{ nombre, Tipo::VACIO, true, linea, {}, {}, {} });
 }
 
 // PN2  En "var a, b : int;" los nombres llegan antes que el tipo,
 //      asi que se guardan en la fila hasta que se lea el tipo.
 void Semantica::agregarIdPendiente(const std::string& nombre, int linea) {
-    pendientes.enqueue(IdPendiente{ nombre, linea });
+    pendientes.enqueue(IdPendiente{ nombre, linea });   // Queue.h: entra al final de la fila
 }
 
 // PN3  Ya se leyo el tipo: se sacan los ids de la fila (en el mismo
@@ -96,8 +103,9 @@ void Semantica::declararVariables(Tipo tipo) {
     Categoria categoria = enFuncion() ? Categoria::LOCAL : Categoria::GLOBAL;
     Segmento segmento = enFuncion() ? Segmento::LOCAL : Segmento::GLOBAL;
     while (!pendientes.isEmpty()) {
-        IdPendiente id = pendientes.dequeue();
+        IdPendiente id = pendientes.dequeue();   // sale el que entro primero
         // Cada variable recibe su direccion virtual al declararse
+        // (memoria.cpp: nuevaDireccion)
         int direccion = memoria.nuevaDireccion(segmento, tipo);
         declarar(VarInfo{ id.nombre, tipo, categoria, id.linea, direccion });
     }
@@ -120,7 +128,7 @@ void Semantica::iniciarFuncion(Tipo tipoRetorno, const std::string& nombre, int 
     }
     // Se registra antes de su cuerpo para que pueda llamarse a si misma
     directorio_.agregar(funcion);
-    nombreAmbito = nombre;
+    nombreAmbito = nombre;   // desde aqui las variables se declaran en esta funcion
 }
 
 // PN5  Un parametro es una variable de la funcion, y ademas su tipo
@@ -128,8 +136,8 @@ void Semantica::iniciarFuncion(Tipo tipoRetorno, const std::string& nombre, int 
 void Semantica::agregarParametro(const std::string& nombre, Tipo tipo, int linea) {
     int direccion = memoria.nuevaDireccion(Segmento::LOCAL, tipo);
     if (declarar(VarInfo{ nombre, tipo, Categoria::PARAMETRO, linea, direccion })) {
-        ambitoActual().parametros.push_back(tipo);
-        ambitoActual().dirParametros.push_back(direccion);
+        ambitoActual().parametros.push_back(tipo);            // para validar los argumentos (PN34)
+        ambitoActual().dirParametros.push_back(direccion);    // para el cuadruplo param (PN34)
     }
 }
 
@@ -145,6 +153,8 @@ void Semantica::terminarFuncion() {
 
 // Anota en la funcion cuantas variables y temporales de cada tipo uso.
 // Con esto, al llamarla se sabe cuanta memoria hay que apartarle.
+// Estos 4 numeros viajan al archivo objeto (objeto.cpp: crearObjeto) y la
+// maquina virtual los usa en el cuadruplo era (memoria_ejecucion.cpp: apartarMarco).
 void Semantica::guardarMemoria(FuncInfo& funcion, Segmento variables) {
     funcion.variablesInt    = memoria.usadas(variables, Tipo::ENTERO);
     funcion.variablesFloat  = memoria.usadas(variables, Tipo::FLOTANTE);
@@ -152,7 +162,9 @@ void Semantica::guardarMemoria(FuncInfo& funcion, Segmento variables) {
     funcion.temporalesFloat = memoria.usadas(Segmento::TEMPORAL, Tipo::FLOTANTE);
 }
 
-// PN31 Ya se leyeron los parametros y las variables: aqui empieza el codigo
+// PN31 Ya se leyeron los parametros y las variables: aqui empieza el codigo.
+//      "cuadruplo" es cuadruplos.siguiente() (lo manda parser.y); el gosub
+//      de cada llamada salta a ese numero.
 void Semantica::fijarInicioFuncion(int cuadruplo) {
     ambitoActual().inicio = cuadruplo;
 }
@@ -170,7 +182,9 @@ void Semantica::terminarPrograma() {
 
 // ---------- Puntos neuralgicos: usos ----------
 
-// PN7  Busca primero en el ambito actual y luego en el global
+// PN7  Busca primero en el ambito actual y luego en el global.
+//      Por eso una variable local oculta a una global con el mismo nombre.
+//      El resultado se lo pasa parser.y a cuadruplos.agregarVariable (PN11).
 const VarInfo* Semantica::usarVariable(const std::string& nombre, int linea) {
     if (const VarInfo* variable = ambitoActual().variables.buscar(nombre)) return variable;
     if (const VarInfo* variable = global().variables.buscar(nombre)) return variable;
@@ -186,7 +200,8 @@ const VarInfo* Semantica::usarVariable(const std::string& nombre, int linea) {
     return nullptr;
 }
 
-// PN8  El nombre debe ser una funcion del directorio
+// PN8  El nombre debe ser una funcion del directorio.
+//      El resultado se lo pasa parser.y a cuadruplos.iniciarLlamada (PN33).
 const FuncInfo* Semantica::llamarFuncion(const std::string& nombre, int linea) {
     const FuncInfo* funcion = directorio_.buscar(nombre);
     if (funcion && !funcion->esPrograma) return funcion;   // todo bien
@@ -202,7 +217,8 @@ const FuncInfo* Semantica::llamarFuncion(const std::string& nombre, int linea) {
     return nullptr;
 }
 
-// PN9  Una llamada usada como valor (a = f(1) + 2;) necesita que f regrese algo
+// PN9  Una llamada usada como valor (a = f(1) + 2;) necesita que f regrese algo.
+//      El resultado se lo pasa parser.y a cuadruplos.agregarResultadoLlamada (PN36).
 const FuncInfo* Semantica::usarLlamadaComoValor(const std::string& nombre, int linea) {
     // Si la funcion no existe, llamarFuncion (PN8) ya reporto el error
     const FuncInfo* funcion = directorio_.buscar(nombre);
@@ -215,7 +231,8 @@ const FuncInfo* Semantica::usarLlamadaComoValor(const std::string& nombre, int l
     return funcion;
 }
 
-// PN10 return solo tiene sentido en una funcion que regresa int o float
+// PN10 return solo tiene sentido en una funcion que regresa int o float.
+//      El resultado se lo pasa parser.y a cuadruplos.generarReturn (PN37).
 const FuncInfo* Semantica::validarReturn(int linea) {
     if (!enFuncion()) {
         error(linea, "return no se permite en main, solo dentro de una funcion");

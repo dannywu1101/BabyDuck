@@ -8,6 +8,8 @@ build/
 # Ejecutable y objetos
 babyduck
 *.o
+# Archivos objeto de BabyDuck (los genera ./babyduck --compilar)
+*.obj
 
 # Editores / sistema
 .vscode/

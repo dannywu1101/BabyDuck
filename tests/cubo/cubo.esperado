@@ -32,6 +32,18 @@ Relacionales (el int resultante vale 1 si es verdadero y 0 si es falso)
   int    != float  -> int
   float  != int    -> int
   float  != float  -> int
+  int    == int    -> int
+  int    == float  -> int
+  float  == int    -> int
+  float  == float  -> int
+  int    <= int    -> int
+  int    <= float  -> int
+  float  <= int    -> int
+  float  <= float  -> int
+  int    >= int    -> int
+  int    >= float  -> int
+  float  >= int    -> int
+  float  >= float  -> int
 
 Asignacion (variable = expresion)
   int    =  int    -> int

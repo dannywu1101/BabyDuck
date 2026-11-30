@@ -20,14 +20,23 @@
 //
 // Esta clase solo REPARTE direcciones mientras se compila. Los valores
 // se guardan al ejecutar, en memoria_ejecucion.hpp (Etapa 5).
+//
+// Quien la usa:
+//   - semantica.cpp: pide la direccion de cada variable y parametro
+//     (declararVariables, agregarParametro) y la de regreso de cada funcion.
+//   - cuadruplos.cpp: pide la direccion de cada temporal (nuevoTemporal)
+//     y de cada constante y letrero (agregarConstante, generarPrintLetrero).
+//   - objeto.cpp: copia la tabla de constantes al archivo objeto.
+//   - memoria_ejecucion.cpp: usa las mismas constantes DIRECCION_BASE y
+//     TAMANO_BLOQUE para encontrar la casilla de cada direccion.
 // ============================================================
 #ifndef MEMORIA_HPP
 #define MEMORIA_HPP
 
 #include <string>
 #include <vector>
-#include "HashTable.h"
-#include "tipos.hpp"
+#include "HashTable.h"   // tabla hash de la actividad previa
+#include "tipos.hpp"     // enum Tipo
 
 // Las 4 clases de direcciones (el orden es el orden de los bloques)
 enum class Segmento { GLOBAL, LOCAL, TEMPORAL, CONSTANTE };
@@ -71,14 +80,17 @@ public:
 
 private:
     int usados[NUM_BLOQUES] = {};            // direcciones repartidas de cada bloque
+                                             // ("= {}" pone los 9 contadores en 0)
     HashTable<std::string, int> indice;      // texto de la constante -> direccion
     std::vector<Constante> constantes;       // las constantes, en orden de aparicion
 
+    // Ayudas internas (explicadas en memoria.cpp)
     int tomar(int bloque);
     int constante(const std::string& texto, int bloque, const char* tipo);
 };
 
-// Instancia unica (definida en parser.y)
+// Instancia unica (definida en parser.y). "extern" dice que la variable
+// existe en otro archivo; asi todos usan la misma memoria.
 extern Memoria memoria;
 
 #endif

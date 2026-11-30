@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-# Test-plan de BabyDuck (Etapas 1 a 5)
+# Test-plan de BabyDuck (todas las etapas)
 #   tests/tokens/     -> salida de --tokens igual a *.esperado
 #   tests/validos/    -> el programa debe aceptarse (codigo 0)
 #   tests/sintaxis/   -> debe fallar con "Error sintactico"
@@ -11,6 +11,7 @@
 #   tests/cuadruplos/ -> salida de --cuadruplos igual a *.esperado
 #   tests/ejecucion/  -> salida de --ejecutar igual a *.esperado
 #                        (si existe *.entrada, es lo que lee el programa con read)
+#   tests/objeto/     -> el archivo .obj que genera --compilar igual a *.esperado
 #   Uso del programa  -> argumentos invalidos dan codigo 2
 #
 # Cada caso es un archivo .bd (un programa BabyDuck). Los .esperado
@@ -103,6 +104,7 @@ expect_output cuadruplos --cuadruplos
 
 # Ejecucion: lo que imprime el programa en la maquina virtual debe ser
 # identico a lo esperado. Los casos x18 a x22 son errores de ejecucion.
+# x25 y x26 son los ejemplos de la documentacion (factorial y Fibonacci).
 echo "== Ejecucion en la maquina virtual =="
 for f in ejecucion/*.bd; do
     name=$(basename "$f" .bd)
@@ -113,6 +115,45 @@ for f in ejecucion/*.bd; do
     else
         bad "$name" "salida distinta a lo esperado"
     fi
+done
+
+# Archivo objeto, parte 1: el .obj que genera --compilar debe ser
+# identico al esperado (funciones, constantes y cuadruplos).
+echo "== Archivo objeto: contenido =="
+for f in objeto/*.bd; do
+    name=$(basename "$f" .bd)
+    obj="objeto/$name.obj"                # archivo que genera --compilar
+    $BIN --compilar "$f" > /dev/null 2>&1
+    if diff "$obj" "objeto/$name.esperado" > /dev/null 2>&1; then
+        ok "$name"
+    else
+        bad "$name" "archivo objeto distinto a lo esperado"
+    fi
+    rm -f "$obj"                          # no se dejan archivos generados
+done
+
+# Archivo objeto, parte 2: compilar a .obj y ejecutar el .obj debe dar la
+# misma salida que ejecutar el .bd directo. Se usan los mismos programas
+# de tests/ejecucion. Un programa con errores no debe generar .obj.
+echo "== Archivo objeto: compilar y luego ejecutar =="
+for f in ejecucion/*.bd; do
+    name=$(basename "$f" .bd)
+    obj="ejecucion/$name.obj"
+    input=/dev/null
+    [ -f "ejecucion/$name.entrada" ] && input="ejecucion/$name.entrada"
+    rm -f "$obj"
+    if $BIN --compilar "$f" > /dev/null 2>&1; then
+        if diff <($BIN --ejecutar "$obj" < "$input" 2>&1) "ejecucion/$name.esperado" > /dev/null; then
+            ok "$name (desde el .obj)"
+        else
+            bad "$name" "el .obj no da la misma salida"
+        fi
+    elif [ -e "$obj" ]; then
+        bad "$name" "un programa invalido no debe generar .obj"
+    else
+        ok "$name (invalido: no genera .obj)"
+    fi
+    rm -f "$obj"
 done
 
 # Uso incorrecto del programa: debe terminar con codigo 2
@@ -134,6 +175,21 @@ expect_usage "u06_tablas_sin_archivo" --tablas
 expect_usage "u07_cubo_con_archivo" --cubo validos/v01_minimo.bd
 expect_usage "u08_cuadruplos_sin_archivo" --cuadruplos
 expect_usage "u09_ejecutar_sin_archivo" --ejecutar
+expect_usage "u10_compilar_sin_archivo" --compilar
+expect_usage "u11_objeto_inexistente" --ejecutar objeto/no_existe.obj
+# Un archivo que no tiene el formato de un objeto
+echo "esto no es un objeto" > objeto/tmp_invalido.obj
+expect_usage "u12_objeto_sin_formato" --ejecutar objeto/tmp_invalido.obj
+rm -f objeto/tmp_invalido.obj
+
+# Un objeto con el formato correcto pero con un salto a un cuadruplo que
+# no existe: la maquina virtual lo detecta y termina con codigo 3
+echo "== Archivo objeto modificado a mano =="
+printf 'BabyDuck objeto\nfunciones 1\np 2 0 0 0 0\nconstantes 0\ncuadruplos 2\ngoto _ _ 99\nend _ _ _\n' > objeto/tmp_salto.obj
+$BIN --ejecutar objeto/tmp_salto.obj > /dev/null 2>&1
+code=$?
+if [ $code -eq 3 ]; then ok "m01_salto_fuera_de_la_fila"; else bad "m01_salto_fuera_de_la_fila" "salio codigo $code"; fi
+rm -f objeto/tmp_salto.obj
 
 echo
 echo "Resultado: $pass pasaron, $fail fallaron"

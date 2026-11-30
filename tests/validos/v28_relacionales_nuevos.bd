@@ -1,0 +1,10 @@
+program p;
+var a, b : int; x : float;
+main {
+    if (a == b) a = 1;;
+    if (a <= b) a = 2; else a = 3;;
+    if (x >= a + 1) x = 0.5;;
+    while (a >= 0) do a = a - 1;;
+    print(a == 1, a<=b, x>=2.5);
+}
+end
